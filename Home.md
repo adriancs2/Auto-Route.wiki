@@ -24,11 +24,11 @@ Here's how it is implemented.
 
 At the root of the project, add a "**Global Application Class**" file, so called "Global.asax".
 
-![](https://www.codeproject.com/KB/Articles/5346909/01.png)
+![](https://raw.githubusercontent.com/adriancs2/Auto-Route/main/wiki/img1.png)
 
 Open the file "Global.asax".
 
-![](https://www.codeproject.com/KB/Articles/5346909/02.png)
+![](https://raw.githubusercontent.com/adriancs2/Auto-Route/main/wiki/img2.png)
 
 Import the library of routing by adding a using statement:
 
@@ -125,43 +125,14 @@ protected void Application_Start(object sender, EventArgs e)
 }
 ```
 Here's the content of RouteFolder method:
-```
+```c#
 public static void RouteFolder(string folder)
 {
-    
-}
-```
-Obtain the root directory path:
-```
-public static void RouteFolder(string folder)
-{
-    string rootFolder = HttpContext.Current.Server.MapPath("~/");
-}
-```
-Double confirm the parameter folder prefix with "~/":
-```
-public static void RouteFolder(string folder)
-{
+    // Obtain the root directory path:
+    // example: D:\wwwroot\mywebsite\
     string rootFolder = HttpContext.Current.Server.MapPath("~/");
 
-    if (folder.StartsWith("~/"))
-    { }
-    else if (folder.StartsWith("/"))
-    {
-        folder = "~" + folder;
-    }
-    else
-    {
-        folder = "~/" + folder;
-    }
-}
-```
-Start routing the folder in another separate method:
-```
-public static void RouteFolder(string folder)
-{
-    string rootFolder = HttpContext.Current.Server.MapPath("~/");
-
+    // ensure the "folder" is prefixed with "~/"
     if (folder.StartsWith("~/"))
     { }
     else if (folder.StartsWith("/"))
@@ -173,194 +144,62 @@ public static void RouteFolder(string folder)
         folder = "~/" + folder;
     }
 
+    // obtain the physical folder path
+    // example: D:\wwwroot\mywebsite\pages\
     folder = HttpContext.Current.Server.MapPath(folder);
 
+    // Start routing the in another separate method
     MapPageRoute(folder, rootFolder);
 }
 ```
-The MapPageRoute method. First obtain the sub-folders:
-```
+The `MapPageRoute` method:
+```c#
 static void MapPageRoute(string folder, string rootFolder)
 {
-    // obtain sub-folders
-    string[] folders = Directory.GetDirectories(folder);   
-}
-```
-Do a recursive loop for routing the sub-folders:
-```
-static void MapPageRoute(string folder, string rootFolder)
-{
-    // obtain sub-folders
+    // obtain sub-folders within the 'folder' directory
     string[] folders = Directory.GetDirectories(folder);
 
+    // loop through each sub-folder
     foreach (var subFolder in folders)
     {
-        MapPageRoute(subFolder, rootFolder);
-    }
-}
-```
-Get all the files within the folder:
-```
-static void MapPageRoute(string folder, string rootFolder)
-{
-    // obtain sub-folders
-    string[] folders = Directory.GetDirectories(folder);
-
-    foreach (var subFolder in folders)
-    {
+        // perform a recursive loop call on every sub-folder
         MapPageRoute(subFolder, rootFolder);
     }
 
+    // obtain all files within the 'folder' directory
     string[] files = Directory.GetFiles(folder);
 
+    // loop through each file
     foreach (var file in files)
     {
-
-    }
-}
-```
-Loop through all the files, if the page is not an ASP.NET page, skip it.
-```
-static void MapPageRoute(string folder, string rootFolder)
-{
-    // obtain sub-folders
-    string[] folders = Directory.GetDirectories(folder);
-
-    foreach (var subFolder in folders)
-    {
-        MapPageRoute(subFolder, rootFolder);
-    }
-
-    string[] files = Directory.GetFiles(folder);
-
-    foreach (var file in files)
-    {
-        if (!file.EndsWith(".aspx"))
-            continue;
-    }
-}
-```
-Obtain the web URL path of the file:
-```
-static void MapPageRoute(string folder, string rootFolder)
-{
-    // obtain sub-folders
-    string[] folders = Directory.GetDirectories(folder);
-
-    foreach (var subFolder in folders)
-    {
-        MapPageRoute(subFolder, rootFolder);
-    }
-
-    string[] files = Directory.GetFiles(folder);
-
-    foreach (var file in files)
-    {
+        // if the file is an asp.net web page, skip the file
         if (!file.EndsWith(".aspx"))
             continue;
 
-        string webPath = file.Replace(rootFolder, "~/").Replace("\\", "/");
-    }
-}
-```
-Example: The following file path:
-```
-file = "D:\wwwroot\website1\pages\user\UserProfile.aspx"
-```
-will become:
-```
-webPath = "~/pages/user/UserProfile.aspx"
-```
-Next, obtain the filename:
-```
-static void MapPageRoute(string folder, string rootFolder)
-{
-    // obtain sub-folders
-    string[] folders = Directory.GetDirectories(folder);
-
-    foreach (var subFolder in folders)
-    {
-        MapPageRoute(subFolder, rootFolder);
-    }
-
-    string[] files = Directory.GetFiles(folder);
-
-    foreach (var file in files)
-    {
-        // not a page, skip action
-        if (!file.EndsWith(".aspx"))
-            continue;
-
+        // convert the file path into web-relative path
+        // example:
+        // input  >> D:\wwwroot\mywebsite\pages\Member.aspx
+        // output >> ~/pages/Member.aspx
         string webPath = file.Replace(rootFolder, "~/").Replace("\\", "/");
 
-        var filename = Path.GetFileNameWithoutExtension(file);
-    }
-}
-```
-Output:
-```
-filename = "UserProfile"
-```
-Next, if it was a default page, skip it. Always put empty content for default page. Use default page as landing page for redirecting the user to correspondence/appropriate/real page.
-```
-static void MapPageRoute(string folder, string rootFolder)
-{
-    // obtain sub-folders
-    string[] folders = Directory.GetDirectories(folder);
-
-    foreach (var subFolder in folders)
-    {
-        MapPageRoute(subFolder, rootFolder);
-    }
-
-    string[] files = Directory.GetFiles(folder);
-
-    foreach (var file in files)
-    {
-        // not a page, skip action
-        if (!file.EndsWith(".aspx"))
-            continue;
-
-        string webPath = file.Replace(rootFolder, "~/").Replace("\\", "/");
-
+        // extract the filename without the extension from the file path
+        // example:
+        // input  >> D:\wwwroot\mywebsite\pages\Member.aspx
+        // output >> Member
         var filename = Path.GetFileNameWithoutExtension(file);
 
+        // check if the file belons to default landing page
+        // this file usually existed multiple times within a website
         if (filename.ToLower() == "default")
         {
-            continue;
-        }
-    }
-}
-```
-Finally, do the routing:
-```
-static void MapPageRoute(string folder, string rootFolder)
-{
-    // obtain sub-folders
-    string[] folders = Directory.GetDirectories(folder);
-
-    foreach (var subFolder in folders)
-    {
-        MapPageRoute(subFolder, rootFolder);
-    }
-
-    string[] files = Directory.GetFiles(folder);
-
-    foreach (var file in files)
-    {
-        // not a page, skip action
-        if (!file.EndsWith(".aspx"))
-            continue;
-
-        string webPath = file.Replace(rootFolder, "~/").Replace("\\", "/");
-
-        var filename = Path.GetFileNameWithoutExtension(file);
-
-        if (filename.ToLower() == "default")
-        {
+            // skip routing for the default landing page
             continue;
         }
 
+        // finally, perform the routing mechanism
+        // example of input:
+        // filename = Member
+        // webPath  = ~/pages/Member.aspx
         RouteTable.Routes.MapPageRoute(filename, filename, webPath);
     }
 }
